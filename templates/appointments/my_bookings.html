@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="flex items-center justify-between mb-8">
+        <h1 class="text-2xl font-bold text-slate-900">نوبت‌های من</h1>
+        <a href="{% url 'doctor_list' %}" class="text-sm font-semibold text-blue-600 hover:underline"><i class="fa-solid fa-plus ml-1"></i> رزرو نوبت جدید</a>
+    </div>
+
+    <div class="space-y-4">
+        {% for appt in bookings %}
+        <div class="bg-white border border-slate-100 rounded-xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <h3 class="font-bold text-slate-900 text-md">دکتر {{ appt.doctor.user.full_name }}</h3>
+                    <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-xs font-semibold rounded">{{ appt.doctor.specialty.name }}</span>
+                </div>
+                <p class="text-sm text-slate-500 font-medium">
+                    <i class="fa-regular fa-calendar ml-1"></i> {{ appt.start_at|date:"Y/m/d" }}
+                    <span class="mx-2">•</span>
+                    <i class="fa-regular fa-clock ml-1"></i> {{ appt.start_at|date:"H:i" }}
+                </p>
+                {% if appt.notes %}
+                    <p class="text-xs text-slate-400 mt-2 bg-slate-50 p-2 rounded italic">یادداشت: "{{ appt.notes }}"</p>
+                {% endif %}
+            </div>
+            <div>
+                <span class="inline-block px-3 py-1 text-xs font-bold rounded-full 
+                    {% if appt.status == 'confirmed' %}bg-emerald-50 text-emerald-700
+                    {% elif appt.status == 'cancelled' %}bg-rose-50 text-rose-700
+                    {% else %}bg-amber-50 text-amber-700{% endif %}">
+                    {{ appt.get_status_display }}
+                </span>
+            </div>
+        </div>
+        {% empty %}
+        <div class="py-16 text-center bg-white rounded-2xl border border-slate-100">
+            <p class="text-slate-400 text-md mb-4">شما هنوز هیچ نوبتی رزرو نکرده‌اید.</p>
+            <a href="{% url 'doctor_list' %}" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-all shadow-sm">جستجوی پزشک</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

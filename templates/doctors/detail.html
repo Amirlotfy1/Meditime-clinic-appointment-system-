@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    
+    <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm h-fit">
+        <div class="text-center pb-6 border-b border-slate-100">
+            <div class="w-24 h-24 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-4xl font-bold mx-auto mb-4 border border-blue-100">
+                دکتر
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">دکتر {{ doctor.user.full_name }}</h2>
+            <span class="inline-block mt-1 px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-full">{{ doctor.specialty.name }}</span>
+        </div>
+        <div class="py-6 space-y-4">
+            <div>
+                <span class="text-xs text-slate-400 font-semibold block uppercase">بیوگرافی</span>
+                <p class="text-slate-600 text-sm mt-1 leading-relaxed">{{ doctor.bio }}</p>
+            </div>
+            <div>
+                <span class="text-xs text-slate-400 font-semibold block uppercase">سابقه کار</span>
+                <p class="text-slate-800 text-sm font-bold mt-1">{{ doctor.experience_years }} سال</p>
+            </div>
+            <div>
+                <span class="text-xs text-slate-400 font-semibold block uppercase">هزینه ویزیت</span>
+                <p class="text-slate-800 text-lg font-extrabold mt-1 text-blue-600">{{ doctor.consultation_fee }} تومان</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="lg:col-span-2 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+        <h3 class="text-lg font-bold text-slate-900 mb-6">انتخاب تاریخ و زمان</h3>
+        
+        <form method="GET" class="flex gap-4 items-end mb-8 bg-slate-50 p-4 rounded-xl">
+            <div class="flex-grow">
+                <label class="block text-xs font-semibold text-slate-500 uppercase mb-2">تاریخ مورد نظر</label>
+                <input type="date" name="date" value="{{ selected_date }}" min="{{ today }}" class="w-full bg-white border border-slate-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <button type="submit" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-lg transition-colors">بررسی زمان‌ها</button>
+        </form>
+
+        <div>
+            <h4 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">زمان‌های آزاد</h4>
+            
+            {% if slots %}
+            <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                {% for slot in slots %}
+                <button type="button" 
+                        onclick="selectSlot('{{ slot.start.isoformat }}', '{{ slot.end.isoformat }}', '{{ slot.time_str }}')"
+                        class="slot-btn p-3 text-center border border-slate-200 rounded-xl hover:border-blue-600 hover:bg-blue-50 hover:text-blue-600 font-bold transition-all text-sm">
+                    {{ slot.time_str }}
+                </button>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="py-12 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                <p class="text-slate-400 text-sm">زمانی برای این تاریخ یافت نشد. تاریخ دیگری را بررسی کنید.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div id="booking-section" class="hidden mt-10 border-t border-slate-100 pt-8">
+            <h4 class="font-bold text-slate-900 mb-4 text-md">نهایی‌سازی ثبت نوبت</h4>
+            <div class="bg-blue-50 border border-blue-100 p-4 rounded-xl mb-6">
+                <p class="text-sm text-blue-900 font-medium">زمان انتخابی: <strong id="selected-slot-str">10:00 AM</strong></p>
+            </div>
+            <form action="{% url 'book_appointment' doctor.id %}" method="POST" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="start_at" id="input-start-at">
+                <input type="hidden" name="end_at" id="input-end-at">
+                
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-2">دلیل مراجعه / توضیحات (اختیاری)</label>
+                    <textarea name="notes" rows="3" class="w-full border border-slate-200 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="مثلاً: معاینه عمومی، پیگیری درمان..."></textarea>
+                </div>
+                
+                <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow-sm">ثبت نهایی</button>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    function selectSlot(start, end, timeStr, el) {
+        // حذف timezone و milliseconds اگر وجود داشته باشد
+        const cleanStart = start.replace(/(\.\d+)?([+-]\d{2}:?\d{2}|Z)?$/, '');
+        const cleanEnd = end.replace(/(\.\d+)?([+-]\d{2}:?\d{2}|Z)?$/, '');
+
+        document.getElementById('input-start-at').value = cleanStart;
+        document.getElementById('input-end-at').value = cleanEnd;
+        document.getElementById('selected-slot-str').innerText =
+            "تاریخ: " + cleanStart.split('T')[0] + " - ساعت: " + timeStr;
+
+        document.getElementById('booking-section').classList.remove('hidden');
+
+        document.querySelectorAll('.slot-btn').forEach(btn => {
+            btn.classList.remove('border-blue-600', 'bg-blue-50', 'text-blue-600');
+        });
+
+        if (el) {
+            el.classList.add('border-blue-600', 'bg-blue-50', 'text-blue-600');
+        }
+    }
+</script>
+{% endblock %}
